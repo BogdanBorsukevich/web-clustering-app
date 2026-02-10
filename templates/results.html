@@ -1,0 +1,286 @@
+{% extends "base.html" %}
+
+{% block title %}Результати зонування доставки{% endblock %}
+
+{% block content %}
+
+<style>
+  /* Головний контейнер details (рівень "Розгорнути статистику") */
+  .main-details {
+    margin-top: 15px;
+    background: #0f172a;
+    border-radius: 8px;
+    border: 1px solid #334155;
+    overflow: hidden;
+  }
+  .main-details > summary {
+    padding: 10px 15px;
+    cursor: pointer;
+    color: #60a5fa;
+    font-weight: 600;
+    list-style: none;
+    background: #1e293b;
+    transition: background 0.2s;
+    display: flex;
+    align-items: center;
+  }
+  .main-details > summary:hover {
+    background: #334155;
+  }
+  /* Контент всередині головного блоку */
+  .details-content {
+    padding: 10px;
+  }
+
+  /* Вкладені details (конкретні типи транспорту: Піші, Вело...) */
+  .sub-details {
+    margin-bottom: 8px;
+    border-bottom: 1px solid #1e293b;
+  }
+  .sub-details:last-child {
+    border-bottom: none;
+    margin-bottom: 0;
+  }
+  .sub-details summary {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 10px;
+    cursor: pointer;
+    list-style: none;
+    border-radius: 4px;
+    color: #e2e8f0;
+    font-size: 0.95em;
+  }
+  .sub-details summary:hover {
+    background: rgba(255, 255, 255, 0.05);
+  }
+
+  /* Бейдж з кількістю замовлень */
+  .count-badge {
+    background: #334155;
+    padding: 2px 8px;
+    border-radius: 10px;
+    font-size: 0.85em;
+    font-weight: bold;
+    color: #f8fafc;
+  }
+
+  /* Сітка детальної статистики (Чек, Км, Вага), що випадає */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    padding: 10px 15px;
+    background: #020617; /* Майже чорний фон для даних */
+    margin: 5px 0 10px 0;
+    border-radius: 6px;
+    font-size: 0.85em;
+    color: #94a3b8;
+  }
+  .stats-grid div {
+    display: flex;
+    flex-direction: column;
+  }
+  .stats-grid b {
+    display: block;
+    color: #e2e8f0;
+    font-size: 1.1em;
+    margin-top: 2px;
+  }
+
+  /* Кольори для тексту назв категорій */
+  .text-green-400 { color: #4ade80; }
+  .text-yellow-400 { color: #facc15; }
+  .text-blue-400 { color: #60a5fa; }
+  .text-red-400 { color: #f87171; }
+</style>
+
+  <section class="page-header">
+    <h1 class="page-title">Оптимізація логістичних зон</h1>
+    <p class="page-subtitle">
+      Метод розподілу: <span class="pill pill-primary">{{ algorithm }}</span>
+    </p>
+  </section>
+
+  <section class="card">
+    <div class="card-header-row">
+      <div>
+        <h2 class="card-title">Зведена статистика покриття</h2>
+        <p class="card-description">
+          Сформовано активних зон доставки (без урахування віддалених точок): <b>{{ n_clusters }}</b>.
+        </p>
+      </div>
+    </div>
+
+    {% if metrics %}
+      <div class="metrics-grid">
+        {% for name, value in metrics.items() %}
+          <div class="metric">
+            <div class="metric-label">
+                {% if name == 'SILHOUETTE' %} Коефіцієнт щільності зон
+                {% elif name == 'DAVIES_BOULDIN' %} Індекс відокремленості
+                {% else %} {{ name }}
+                {% endif %}
+            </div>
+            <div class="metric-value">
+              {{ "%.4f"|format(value) if value is not none else "—" }}
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  </section>
+
+  {% if profiles %}
+  <section class="card" style="margin-top: 20px;">
+      <h2 class="card-title">🗺️ Рекомендації щодо розподілу транспорту</h2>
+      <p class="card-description">Детальний аудит зон із розподілом за типами транспорту.</p>
+
+      <div class="profiles-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); gap: 20px; margin-top: 15px;">
+          {% for cluster_id, data in profiles.items() %}
+          <div class="profile-card" style="border: 1px solid #334155; padding: 20px; border-radius: 8px; background-color: #1e293b; display: flex; flex-direction: column;">
+
+              <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 15px;">
+                  <h4 style="margin: 0; color: #60a5fa; font-size: 1.2em;">{{ data.title }}</h4>
+                  <span class="badge" style="background: #334155; padding: 5px 10px; border-radius: 6px; font-size: 0.85em; color: #e2e8f0; white-space: nowrap;">
+                      📦 {{ data.size }} замовлень
+                  </span>
+              </div>
+
+              <div style="color: #cbd5e1; font-size: 0.95em; line-height: 1.6; margin-bottom: 0; flex-grow: 1;">
+                  <strong style="color: #94a3b8; text-transform: uppercase; font-size: 0.75em; letter-spacing: 0.5px;">Аудит зони:</strong><br>
+                  {{ data.description|safe }}
+              </div>
+          </div>
+          {% endfor %}
+      </div>
+  </section>
+  {% endif %}
+
+  {% if dendrogram_path %}
+    <div class="layout-two-columns layout-top">
+
+      <section class="card" style="padding: 0; overflow: hidden;">
+        <div style="padding: 1.5rem 1.5rem 0 1.5rem;">
+            <h2 class="card-title">Карта логістичних зон (Interactive)</h2>
+            <p class="card-description">
+            Виділіть область мишкою, щоб <b>наблизити</b>. Подвійний клік — повернути масштаб.
+            </p>
+        </div>
+        <div class="plot-wrapper" style="height: 500px; width: 100%;">
+          <iframe
+            src="{{ plot_path }}"
+            style="width: 100%; height: 100%; border: none;"
+            loading="lazy">
+          </iframe>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2 class="card-title">Ієрархія районів</h2>
+        <p class="card-description">
+          Дендрограма показує структуру об'єднання зон.
+        </p>
+        <div class="plot-wrapper">
+          <img
+            src="{{ dendrogram_path }}"
+            alt="Ієрархія зон"
+            class="plot-image js-zoomable"
+            data-title="Ієрархія зон"
+          >
+        </div>
+      </section>
+    </div>
+
+  {% else %}
+    <section class="card layout-top" style="padding: 0; overflow: hidden;">
+      <div style="padding: 1.5rem 1.5rem 0 1.5rem;">
+        <h2 class="card-title">Карта логістичних зон (Interactive)</h2>
+        <p class="card-description">
+            Виділіть область мишкою, щоб <b>наблизити</b>. Подвійний клік — повернути масштаб. Наведіть на точку для деталей.
+        </p>
+      </div>
+      <div class="plot-wrapper" style="height: 600px; width: 100%;">
+        <iframe
+          src="{{ plot_path }}"
+          style="width: 100%; height: 100%; border: none;"
+          loading="lazy">
+        </iframe>
+      </div>
+    </section>
+  {% endif %}
+
+  <section class="card">
+    <h2 class="card-title">Реєстр оброблених замовлень</h2>
+    <p class="card-description">
+      Фрагмент завантаженої бази даних з параметрами доставки (перші 30 записів).
+    </p>
+    <div class="table-wrapper">
+      {{ table|safe }}
+    </div>
+  </section>
+
+  <div class="form-footer" style="margin-top: 1.5rem; justify-content: center;">
+    <a href="{{ url_for('index') }}" class="btn-secondary">
+      ← Завантажити інший файл замовлень
+    </a>
+
+    <a href="{{ url_for('export_results', filename=request.args.get('file'), algo=request.args.get('algo'), n=request.args.get('n'), eps=request.args.get('eps'), ms=request.args.get('ms')) }}"
+       class="btn-primary"
+       style="margin-left: 10px; background-color: #10b981;">
+      📥 Завантажити Excel-звіт
+    </a>
+  </div>
+
+  <div id="imageModal" class="image-modal" aria-hidden="true">
+    <div class="image-modal-backdrop"></div>
+    <div class="image-modal-content" role="dialog" aria-modal="true">
+      <button type="button" class="image-modal-close" aria-label="Закрити">✕</button>
+      <img src="" alt="" id="imageModalImg">
+      <div id="imageModalCaption" class="image-modal-caption"></div>
+    </div>
+  </div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // Скрипт для відкриття дендрограми на весь екран
+  const modal = document.getElementById('imageModal');
+  const modalImg = document.getElementById('imageModalImg');
+  const modalCaption = document.getElementById('imageModalCaption');
+  const closeBtn = document.querySelector('.image-modal-close');
+  const backdrop = document.querySelector('.image-modal-backdrop');
+
+  function openModal(img) {
+    if (!img.src) return;
+    modalImg.src = img.src;
+    modalImg.alt = img.alt || '';
+    modalCaption.textContent = img.dataset.title || img.alt || '';
+    modal.classList.add('is-open');
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeModal() {
+    modal.classList.remove('is-open');
+    setTimeout(() => {
+        modalImg.src = '';
+    }, 300);
+    document.body.style.overflow = '';
+  }
+
+  document.querySelectorAll('.js-zoomable').forEach((img) => {
+    img.addEventListener('click', () => openModal(img));
+  });
+
+  closeBtn.addEventListener('click', closeModal);
+  backdrop.addEventListener('click', closeModal);
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && modal.classList.contains('is-open')) {
+      closeModal();
+    }
+  });
+</script>
+{% endblock %}
