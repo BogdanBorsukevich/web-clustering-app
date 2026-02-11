@@ -6,12 +6,6 @@ from sklearn.preprocessing import StandardScaler
 
 
 class SmartAdvisor:
-    """
-    Модуль Smart Advisor.
-    Версія: 'Large Data Aware'.
-    - Зберігає ідеальні налаштування DBSCAN (eps 0.14-0.18, min=5).
-    - ВИПРАВЛЕНО: Для великих наборів (>2000) примусово вмикає K-Means.
-    """
 
     def analyze(self, df: pd.DataFrame):
         report = {
@@ -25,7 +19,6 @@ class SmartAdvisor:
             "suggested_min_samples": 5
         }
 
-        # 1. Підготовка
         numeric_df = df.select_dtypes(include=[np.number]).dropna()
         if numeric_df.empty:
             report["reason"] = "Дані не містять числових колонок."
@@ -36,12 +29,10 @@ class SmartAdvisor:
         sample_df = numeric_df.sample(sample_size, random_state=42)
         X_scaled = scaler.fit_transform(sample_df.values)
 
-        # 2. Розрахунок K
         opt_k = int(len(df) / 100)
         opt_k = max(5, min(opt_k, 25))
         report["suggested_k"] = opt_k
 
-        # 3. Аналіз шуму
         outlier_ratio = 0.0
         try:
             iso = IsolationForest(contamination='auto', random_state=42, n_jobs=-1)
@@ -51,7 +42,6 @@ class SmartAdvisor:
         except:
             pass
 
-        # 4. РОЗУМНИЙ EPS (Ті налаштування, що вам сподобались)
         try:
             nn = NearestNeighbors(n_neighbors=2)
             nn.fit(X_scaled)
@@ -71,15 +61,11 @@ class SmartAdvisor:
             print(f"Error calculating eps: {e}")
             report["suggested_eps"] = 0.15
 
-        # 5. ВИБІР АЛГОРИТМУ (ВИПРАВЛЕНО)
 
-        # Сценарій 1: Малі дані -> Hierarchical
         if len(df) <= 600:
             report["recommendation"] = "hierarchical"
             report["reason"] = "Малий набір даних. Ієрархічний метод краще."
 
-        # Сценарій 2: ВЕЛИКІ ДАНІ -> K-Means (Повернули цю умову!)
-        # Якщо рядків > 2000, K-Means працює швидше і стабільніше.
         elif len(df) > 2000:
             report["recommendation"] = "kmeans"
             report["reason"] = (
@@ -87,7 +73,6 @@ class SmartAdvisor:
                 f"K-Means забезпечить найкращу продуктивність та чіткий поділ на {opt_k} зон."
             )
 
-        # Сценарій 3: Середні шумні дані -> DBSCAN
         elif outlier_ratio > 0.10:
             report["recommendation"] = "dbscan"
             report["reason"] = (
@@ -95,7 +80,6 @@ class SmartAdvisor:
                 f"Рекомендовано DBSCAN (eps={report['suggested_eps']}) для точного виділення зон."
             )
 
-        # Сценарій 4: Стандарт -> K-Means
         else:
             report["recommendation"] = "kmeans"
             report["reason"] = f"Стандартний розподіл. K-Means розділить на {opt_k} зон."

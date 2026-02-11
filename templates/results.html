@@ -5,7 +5,6 @@
 {% block content %}
 
 <style>
-  /* Головний контейнер details (рівень "Розгорнути статистику") */
   .main-details {
     margin-top: 15px;
     background: #0f172a;
@@ -27,12 +26,10 @@
   .main-details > summary:hover {
     background: #334155;
   }
-  /* Контент всередині головного блоку */
   .details-content {
     padding: 10px;
   }
 
-  /* Вкладені details (конкретні типи транспорту: Піші, Вело...) */
   .sub-details {
     margin-bottom: 8px;
     border-bottom: 1px solid #1e293b;
@@ -56,7 +53,6 @@
     background: rgba(255, 255, 255, 0.05);
   }
 
-  /* Бейдж з кількістю замовлень */
   .count-badge {
     background: #334155;
     padding: 2px 8px;
@@ -66,13 +62,12 @@
     color: #f8fafc;
   }
 
-  /* Сітка детальної статистики (Чек, Км, Вага), що випадає */
   .stats-grid {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
     gap: 10px;
     padding: 10px 15px;
-    background: #020617; /* Майже чорний фон для даних */
+    background: #020617;
     margin: 5px 0 10px 0;
     border-radius: 6px;
     font-size: 0.85em;
@@ -89,7 +84,6 @@
     margin-top: 2px;
   }
 
-  /* Кольори для тексту назв категорій */
   .text-green-400 { color: #4ade80; }
   .text-yellow-400 { color: #facc15; }
   .text-blue-400 { color: #60a5fa; }
@@ -246,7 +240,6 @@
 
 {% block scripts %}
 <script>
-  // Скрипт для відкриття дендрограми на весь екран
   const modal = document.getElementById('imageModal');
   const modalImg = document.getElementById('imageModalImg');
   const modalCaption = document.getElementById('imageModalCaption');

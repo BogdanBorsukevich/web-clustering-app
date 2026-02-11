@@ -78,7 +78,6 @@ def index():
 
     return render_template("index.html", report=None)
 
-
 @app.route("/results")
 def results_view():
     filename = request.args.get("file")
@@ -98,21 +97,17 @@ def results_view():
     except Exception as exc:
         return render_template("error.html", message=f"Не вдалося зчитати файл: {exc}")
 
-    # 1. КЛАСТЕРИЗАЦІЯ
     labels, model, scaler = run_clustering(
         df, n_clusters=n_clusters, method=algo,
         dbscan_eps=db_eps, dbscan_min_samples=db_min
     )
 
-    # 2. МЕТРИКИ (Тільки числа)
     numeric_df = df.select_dtypes(include=[np.number]).dropna()
     metrics = evaluate_clustering(numeric_df, labels)
 
-    # 3. ІНТЕРПРЕТАЦІЯ
     interpreter = ClusterInterpreter()
     cluster_profiles = interpreter.interpret(numeric_df, labels)
 
-    # 4. ЦЕНТРИ (Виправлення ValueError: scaler тільки на числах)
     X_scaled = numeric_df.values if scaler is None else scaler.transform(numeric_df.values)
     unique_labels = np.unique(labels)
     valid_labels = [l for l in unique_labels if l != -1]
@@ -127,7 +122,6 @@ def results_view():
         if centers_list:
             centers = np.vstack(centers_list)
 
-    # 5. ГРАФІК
     plot_path = plot_2d_clusters(df, labels, RESULTS_FOLDER, centers=centers, scaler=scaler)
 
     dendro_path = None
@@ -148,7 +142,6 @@ def results_view():
         dendrogram_path=(url_for("static_file", filename=os.path.basename(dendro_path)) if dendro_path else None),
         extra=None,
     )
-
 
 @app.route('/export/<filename>')
 def export_results(filename):
@@ -190,16 +183,13 @@ def export_results(filename):
     except Exception as e:
         return f"Помилка при експорті: {str(e)}", 500
 
-
 @app.route("/results/<path:filename>")
 def static_file(filename):
     return send_from_directory(app.config["RESULTS_FOLDER"], filename)
 
-
 @app.errorhandler(413)
 def too_large(e):
     return render_template("error.html", message="Файл завеликий"), 413
-
 
 if __name__ == "__main__":
     app.run(debug=True)

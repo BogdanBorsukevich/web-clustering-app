@@ -1,18 +1,15 @@
 import pandas as pd
 import numpy as np
 
-
 class ClusterInterpreter:
     def interpret(self, df, labels):
         df_temp = df.copy()
 
-        # Синхронізація довжини
         if len(df_temp) != len(labels):
             df_temp = df_temp.iloc[:len(labels)]
 
         df_temp['Zone'] = labels
 
-        # Захист від відсутності колонок
         for col in ['weight_kg', 'avg_amount', 'distance_km']:
             if col not in df_temp.columns: df_temp[col] = 0.0
 
@@ -35,60 +32,41 @@ class ClusterInterpreter:
             }
         }
 
-        # --- АНАЛІЗ ЗОН ---
         for zone_id, group in df_temp.groupby('Zone'):
-            # R50 (Медіана) - НАЙВАЖЛИВІШИЙ ПОКАЗНИК
-            # Показує "типове" замовлення в цьому кластері, ігноруючи викиди.
             median_radius = np.percentile(group['distance_km'], 50)
 
-            # R75 - Верхня квартиль (покриває більшість)
             r75_radius = np.percentile(group['distance_km'], 75)
-
-            # R90 - Ефективний радіус (все ще рахуємо для статистики)
             eff_radius = np.percentile(group['distance_km'], 90)
 
             avg_weight = group['weight_kg'].mean()
             avg_check = group['avg_amount'].mean()
             n_orders = len(group)
 
-            # --- НОВА ЛОГІКА КЛАСИФІКАЦІЇ (MEDIAN-BASED) ---
-
-            # 1. ШУМ DBSCAN (-1) -> ВАНТАЖІВКА
             if zone_id == -1:
                 t_type = "truck"
 
-            # 2. ВАНТАЖІВКА (Тільки якщо реально більшість точок далеко або важко)
-            # Умова: Медіана > 12 км АБО Середня вага > 100 кг
             elif median_radius > 12.0 or avg_weight > 100.0:
                 t_type = "truck"
 
-            # 3. АВТОМОБІЛЬ
-            # Умова: Медіана > 6 км АБО Середня вага > 20 кг
             elif median_radius > 6.0 or avg_weight > 20.0:
                 t_type = "car"
 
-            # 4. ВЕЛОСИПЕД
-            # Умова: Медіана > 2.5 км (тобто пішки вже важко) АБО вага > 10 кг
             elif median_radius > 2.5 or avg_weight > 10.0:
                 t_type = "bicycle"
 
-            # 5. ПІШИЙ
-            # Все інше.
-            # Навіть якщо R90 = 10 км (через викиди), але Медіана = 1.5 км -> це ПІШИЙ.
             else:
                 t_type = "pedestrian"
 
             transport_groups[t_type]["zones"].append({
                 "id": int(zone_id),
                 "orders": n_orders,
-                "eff_r": round(eff_radius, 2),  # Для відображення показуємо повний радіус
+                "eff_r": round(eff_radius, 2),
                 "median_r": round(median_radius, 2),
                 "weight": round(avg_weight, 1),
                 "check": round(avg_check, 0)
             })
             transport_groups[t_type]["total"] += n_orders
 
-        # --- ГЕНЕРАЦІЯ HTML ---
         final_profiles = {}
         for key, info in transport_groups.items():
             if info["total"] > 0:
@@ -100,7 +78,6 @@ class ClusterInterpreter:
                     zone_label = "Спецрейс" if is_noise else f"#{z['id']}"
                     bg_color = "rgba(127, 29, 29, 0.4)" if is_noise else "rgba(30, 41, 59, 0.4)"
 
-                    # Додамо відображення Медіани, щоб ви бачили, чому воно обрало цей тип
                     cards_html += f"""
                     <div style="background: {bg_color}; border: 1px solid rgba(51, 65, 85, 0.3); border-radius: 6px; padding: 10px; margin-bottom: 8px;">
                         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">

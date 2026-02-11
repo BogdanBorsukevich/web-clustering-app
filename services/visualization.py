@@ -16,7 +16,6 @@ from sklearn.decomposition import PCA
 def plot_2d_clusters(df, labels, out_dir, prefix="clusters", centers=None, scaler=None):
     os.makedirs(out_dir, exist_ok=True)
 
-    # 1. Тільки числа для PCA
     numeric_df = df.select_dtypes(include=[np.number]).dropna()
     X = numeric_df.values
 
@@ -29,7 +28,6 @@ def plot_2d_clusters(df, labels, out_dir, prefix="clusters", centers=None, scale
     plot_df = pd.DataFrame(X2, columns=['x', 'y'])
     plot_df['Cluster'] = [str(l) if l != -1 else 'Шум/Викиди' for l in labels]
 
-    # Додаємо бізнес-дані з оригінального df
     limit = len(plot_df)
     if 'avg_amount' in df.columns:
         plot_df['Сума'] = df['avg_amount'].values[:limit]

@@ -10,7 +10,6 @@
     </p>
   </section>
 
-  {# --- FLASH ПОВІДОМЛЕННЯ (Помилки/Успіх) --- #}
   {% with messages = get_flashed_messages(with_categories=true) %}
     {% if messages %}
       <div class="flash-stack">
@@ -23,8 +22,6 @@
 
   <div id="client-messages" class="flash-stack"></div>
 
-  {# --- БЛОК SMART ADVISOR (ЦЕЙ БЛОК БУВ ВІДСУТНІЙ) --- #}
-  {# Він має бути ПОЗА межами layout-two-columns, щоб бути на всю ширину #}
   {% if report %}
   <div class="smart-advisor-panel" style="
       background-color: #1e293b;
@@ -93,10 +90,7 @@
       {% endif %}
   </div>
   {% endif %}
-  {# --- КІНЕЦЬ БЛОКУ SMART ADVISOR --- #}
 
-
-  {# --- ОСНОВНИЙ LAYOUT (2 Колонки) --- #}
   <div class="layout-two-columns">
 
     <section class="card card-main">
@@ -172,7 +166,6 @@
 
 {% block scripts %}
 <script>
-  // Елементи форми
   const algorithmSelect = document.getElementById('algorithm');
   const kWrapper = document.getElementById('k-wrapper');
   const dbscanWrapper = document.getElementById('dbscan-wrapper');
@@ -180,30 +173,24 @@
   const fileLabelText = document.getElementById('file-label-text');
   const form = document.getElementById('clusteringForm');
 
-  // Інпути параметрів
   const nClustersInput = document.getElementById('n_clusters');
   const epsInput = document.getElementById('eps');
   const minSamplesInput = document.getElementById('min_samples');
 
-  // Дані з сервера (звіт Smart Advisor)
   const recAlgo = "{{ report.recommendation if report else 'kmeans' }}";
   const recK = "{{ report.suggested_k if report else 3 }}";
   const recEps = "{{ report.suggested_eps if report else 0.5 }}";
   const recMinSamples = "{{ report.suggested_min_samples if report else 5 }}";
   const hasServerFile = "{{ filename if filename else '' }}";
 
-  // --- Функція "Застосувати рекомендації" ---
   window.applyRecommendations = function() {
-      // 1. Встановлюємо значення
       algorithmSelect.value = recAlgo;
       nClustersInput.value = recK;
       epsInput.value = recEps;
       minSamplesInput.value = recMinSamples;
 
-      // 2. Оновлюємо видимість полів
       updateVisibility();
 
-      // 3. Візуальний ефект підтвердження
       const panel = document.querySelector('.smart-advisor-panel');
       if(panel) {
         const originalBg = panel.style.backgroundColor;
@@ -215,7 +202,6 @@
       }
   };
 
-  // Перемикання полів DBSCAN / K-Means
   function updateVisibility() {
     if (algorithmSelect.value === 'dbscan') {
       dbscanWrapper.style.display = 'grid';
@@ -228,7 +214,6 @@
   algorithmSelect.addEventListener('change', updateVisibility);
   updateVisibility(); // ініціалізація
 
-  // Оновлення назви файлу
   fileInput.addEventListener('change', () => {
     if (fileInput.files.length > 0) {
         fileLabelText.textContent = fileInput.files[0].name;
@@ -236,12 +221,10 @@
     }
   });
 
-  // Валідація перед відправкою
   form.addEventListener('submit', (e) => {
     const clientMessages = document.getElementById('client-messages');
     clientMessages.innerHTML = '';
 
-    // Якщо файл не завантажено ні зараз, ні раніше
     if (!hasServerFile && (!fileInput.files || fileInput.files.length === 0)) {
         e.preventDefault();
         const div = document.createElement('div');
